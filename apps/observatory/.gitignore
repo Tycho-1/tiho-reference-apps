@@ -1,0 +1,6 @@
+/target/
+/project/target/
+/project/project/
+/data/
+*.csv
+!src/test/resources/*.csv

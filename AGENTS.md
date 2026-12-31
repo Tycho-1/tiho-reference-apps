@@ -6,10 +6,11 @@ Reference applications for Kubernetes. Each app under `apps/` is independent: it
 |---|---|---|
 | `apps/documents-app-laravel` | Laravel 13, PHP 8.6, PostgreSQL, Redis | `apps/documents-app-laravel/ARCHITECTURE.md` |
 | `apps/optionplot` | Go 1.26, no dependencies | `apps/optionplot/ARCHITECTURE.md` |
+| `apps/observatory` | Scala 2.13, Spark 4.3, JDK 21 | `apps/observatory/ARCHITECTURE.md` |
 
 ## Working here
 
-- PHP, Composer, and Go run in containers. Do not install them on the laptop. `/check-documents-app` runs lint and all tests.
+- PHP, Composer, Go, Java, and sbt run in containers. Do not install them on the laptop. `/check-documents-app` runs lint and all tests.
 - Port 8080 on localhost is often a port-forward to the real app on Kind. Never send test requests there. Start a test stack on a free port, and check that it is yours before you write to it.
 - Use `kubectl --context` and `helm --kube-context`. The Kind cluster `tiho-test` also runs unrelated apps.
 - Do not commit or push unless asked. A push to `main` publishes an image.

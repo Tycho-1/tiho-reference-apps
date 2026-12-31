@@ -1,0 +1,29 @@
+replicaCount: 1
+
+image:
+  repository: observatory
+  # install.sh sets the tag from VERSION and the image content.
+  tag: dev
+  pullPolicy: IfNotPresent
+
+service:
+  port: 8080
+
+resources:
+  requests:
+    cpu: "1"
+    memory: 4Gi
+  limits:
+    memory: 6Gi
+
+# stations.csv and the yearly temperature files.
+# install.sh copies them into the claim named below.
+data:
+  existingClaim: observatory-data
+  mountPath: /data
+
+# Generated map tiles. Kept on a volume so a restart continues where it left off.
+maps:
+  size: 10Gi
+  storageClass: ""
+  mountPath: /app/target
