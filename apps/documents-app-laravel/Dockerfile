@@ -34,7 +34,9 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts \
 
 FROM php:8.6-fpm-bookworm
 
+# The base image can lag behind Debian security updates. The scan fails on a fixable HIGH.
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends libpq-dev libonig-dev unzip libtool \
         ${PHPIZE_DEPS} \
     && docker-php-ext-install -j"$(nproc)" mbstring pdo_pgsql \
