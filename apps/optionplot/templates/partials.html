@@ -1,0 +1,35 @@
+{{define "sidebar"}}
+<aside class="side">
+  <p class="kicker">European options · no dividends</p>
+  <h1>Example Option Plot</h1>
+  <p class="side-note">Black–Scholes prices, profit, and the Greeks. Same five inputs as the 2016 app.</p>
+  <form id="controls" autocomplete="off">
+    <label class="field">
+      <span>Current price of underlying <output id="st-out"></output></span>
+      <input id="st" name="st" type="number" value="{{.Defaults.Spot}}" min="0" step="5">
+    </label>
+    <label class="field">
+      <span>Strike price <output id="k-out"></output></span>
+      <input id="k" name="k" type="number" value="{{.Defaults.Strike}}" min="0" step="5">
+    </label>
+    <label class="field">
+      <span class="slider-row">Interest rate <output id="r-out"></output></span>
+      <input id="r" name="r" type="range" value="{{.Defaults.Rate}}" min="0" max="1" step="0.01">
+    </label>
+    <label class="field">
+      <span class="slider-row">Volatility <output id="sigma-out"></output></span>
+      <input id="sigma" name="sigma" type="range" value="{{.Defaults.Sigma}}" min="0" max="1" step="0.01">
+    </label>
+    <label class="field">
+      <span class="slider-row">Time in years <output id="t-out"></output></span>
+      <input id="t" name="t" type="range" value="{{.Defaults.Time}}" min="0" max="20" step="0.25">
+    </label>
+    <button class="go" id="go" type="submit">Go!</button>
+    <p id="status" class="status" role="status"></p>
+  </form>
+</aside>
+{{end}}
+
+{{define "legend"}}
+<p class="legend"><span class="swatch value"></span> {{index . 0}} <span class="swatch zero"></span> zero <span class="swatch now"></span> {{index . 1}}</p>
+{{end}}

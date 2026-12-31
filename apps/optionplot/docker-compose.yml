@@ -1,0 +1,13 @@
+# The same image as the cluster, on one machine.
+services:
+  optionplot:
+    image: optionplot:local
+    build: .
+    ports:
+      - "8081:8080"
+    read_only: true
+    healthcheck:
+      test: ["CMD", "/optionplot", "-healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

@@ -1,0 +1,113 @@
+{{define "index.html"}}
+{{template "head" .}}
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="doc" aria-selected="false">Documentation</button>
+  <button type="button" role="tab" data-tab="prices" aria-selected="false">Prices</button>
+  <button type="button" role="tab" data-tab="profit" aria-selected="true">Profit plot</button>
+  <button type="button" role="tab" data-tab="sens1" aria-selected="false">Sensitivity I</button>
+  <button type="button" role="tab" data-tab="sens2" aria-selected="false">Sensitivity II</button>
+  <button type="button" role="tab" data-tab="greeks1" aria-selected="false">Greeks I</button>
+  <button type="button" role="tab" data-tab="greeks2" aria-selected="false">Greeks II</button>
+</div>
+
+<section data-panel="doc" class="panel prose" hidden>
+  <h2>Graphically representing the properties of option contracts</h2>
+  <p>The aim of this app is to show how the price of an option is influenced by the variables that determine it. Five parameters set the price of a European option, exercised only at maturity, on a stock that pays no dividends. This is the simplest case, and it is here for learning.</p>
+  <p>The variables are the price of the underlying, the strike, the interest rate, the volatility of the underlying, and the time to expiration. Call and put are shown together. The price is the Black–Scholes price.</p>
+  <div class="formula">
+    <p>d₁ = [ln(S/K) + (r + σ²/2) T] / (σ √T)</p>
+    <p>d₂ = d₁ − σ √T</p>
+    <p>C = S N(d₁) − K e<sup>−rT</sup> N(d₂)</p>
+    <p>P = K e<sup>−rT</sup> N(−d₂) − S N(−d₁)</p>
+  </div>
+  <h3>Prices</h3>
+  <p>A direct calculation of the call and the put, and the put-call parity identity. The identity holds when both prices come from Black–Scholes, with no arbitrage: C + K e<sup>−rT</sup> = P + S.</p>
+  <h3>Profit plot</h3>
+  <p>Four positions: long call, short call, long put, and short put. Profit is the payoff at expiry minus the premium. A short position receives the premium, so its profit is the mirror image. Moving any of the five inputs moves all four diagrams.</p>
+  <h3>Sensitivity I, stock and strike</h3>
+  <p>How the option price depends on the underlying and on the strike. The price bends gradually. That is a different picture from the kinked profit plot.</p>
+  <h3>Sensitivity II, volatility, interest, and time</h3>
+  <p>The other three variables, on one page, so cause and effect can be read together. Call and put are not exact mirrors. Volatility, for example, does not move them in quite the same way.</p>
+  <h3>Greeks I, delta, gamma, and vega</h3>
+  <p>The Greeks are derivatives of the option price. Delta is the first derivative with respect to the underlying, gamma the second, and vega the first derivative with respect to volatility.</p>
+  <h3>Greeks II, rho and theta</h3>
+  <p>Rho is the first derivative with respect to the interest rate. Theta is the derivative with respect to the passage of time.</p>
+  <p>Each curve runs from just above zero to twice the input it is built around, so that input sits in the middle of the horizontal axis. The dashed line marks it.</p>
+  <p>For the textbook treatment, see the <a href="http://www-2.rotman.utoronto.ca/~hull/">website of Prof. J. C. Hull</a>.</p>
+</section>
+
+<section data-panel="prices" class="panel" hidden>
+  <h2>Prices of the options</h2>
+  <p class="lead">Call plus the discounted strike equals put plus the stock. Both sides are computed from the same Black–Scholes prices.</p>
+  <p id="px-used" class="used"></p>
+  <div class="stats">
+    <article class="card">
+      <h3>Call</h3>
+      <p class="figure" id="px-call">—</p>
+    </article>
+    <article class="card">
+      <h3>Put</h3>
+      <p class="figure" id="px-put">—</p>
+    </article>
+  </div>
+  <div class="parity">
+    <article class="card">
+      <h3>Call + discounted strike</h3>
+      <p class="parity-formula">C + K e<sup>−rT</sup></p>
+      <dl>
+        <dt>Call</dt><dd id="px-c">—</dd>
+        <dt>K e<sup>−rT</sup></dt><dd id="px-kd">—</dd>
+        <dt>Sum</dt><dd id="px-csum">—</dd>
+      </dl>
+    </article>
+    <article class="card">
+      <h3>Put + stock price</h3>
+      <p class="parity-formula">P + S</p>
+      <dl>
+        <dt>Put</dt><dd id="px-p">—</dd>
+        <dt>Stock</dt><dd id="px-s">—</dd>
+        <dt>Sum</dt><dd id="px-psum">—</dd>
+      </dl>
+    </article>
+  </div>
+  <p id="px-match" class="match"></p>
+</section>
+
+<section data-panel="profit" class="panel">
+  <h2>Profit plot</h2>
+  <p class="lead">Payoff at expiry, minus the Black–Scholes premium. Interest on the premium is left out, as in the original plots. The strike is the middle of the axis.</p>
+  {{template "legend" (list "profit" "strike")}}
+  <div id="charts-profit" class="chart-grid"></div>
+</section>
+
+<section data-panel="sens1" class="panel" hidden>
+  <h2>Sensitivity of the stock price and the strike</h2>
+  <p class="lead">The option price changes smoothly as the underlying or the strike moves. The dashed line is the value currently set in the sidebar, and it sits in the middle of the axis.</p>
+  {{template "legend" (list "price" "current input")}}
+  <div id="charts-sens1" class="chart-grid"></div>
+</section>
+
+<section data-panel="sens2" class="panel" hidden>
+  <h2>Sensitivity of volatility, interest, and time</h2>
+  <p class="lead">Volatility, the interest rate, and time to expiration, for the call and the put. The horizontal axis runs up to twice the current input.</p>
+  {{template "legend" (list "price" "current input")}}
+  <div id="charts-sens2" class="chart-grid"></div>
+</section>
+
+<section data-panel="greeks1" class="panel" hidden>
+  <h2>Delta, gamma, and vega</h2>
+  <p class="lead">Delta and gamma are derivatives with respect to the stock price. Vega is ∂price/∂σ, with σ in decimal form: the slope for a move of 1.00 in volatility, not one percentage point.</p>
+  {{template "legend" (list "Greek" "current stock price")}}
+  <div id="charts-greeks1" class="chart-grid"></div>
+</section>
+
+<section data-panel="greeks2" class="panel" hidden>
+  <h2>Rho and theta</h2>
+  <p class="lead">Rho is ∂price/∂r for a 1.00 change in the interest rate. Theta is the change in price as one year passes, the same sign convention as the original formulas. Both are usually quoted in smaller units; these plots keep the raw derivatives.</p>
+  {{template "legend" (list "Greek" "current stock price")}}
+  <div id="charts-greeks2" class="chart-grid"></div>
+</section>
+
+<p class="foot">{{.Author}}, course project, 14 May 2016.</p>
+{{template "foot" .}}
+{{end}}

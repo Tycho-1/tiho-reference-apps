@@ -1,0 +1,5 @@
+The app listens inside the cluster.
+
+  kubectl --context kind-<cluster> -n {{ .Release.Namespace }} port-forward svc/{{ include "optionplot.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+
+Then open http://127.0.0.1:{{ .Values.service.port }}. Port 8080 is often already used by the Laravel app, so pick another local port, for example 8081:{{ .Values.service.port }}.
