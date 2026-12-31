@@ -4,6 +4,8 @@ A Go web app for the Black–Scholes picture from the 2016 Shiny course project:
 
 It is the small counterpart of the Laravel app. One process serves the page and the API. There is no database, queue, or scheduler. How it is built: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+The 2016 Shiny source is [CourseProjectDDP](https://github.com/Tycho-1/CourseProjectDDP). The Go rewrite lived in the standalone [optionplot](https://github.com/Tycho-1/optionplot) repository before this monorepo became the only copy.
+
 ## Tests
 
 Go runs in a container. The laptop needs Docker, not Go.
