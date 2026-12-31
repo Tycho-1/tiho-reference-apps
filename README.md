@@ -18,6 +18,7 @@ An app folder owns:
 |---|---|
 | source and tests | the program |
 | `Dockerfile` | the image |
+| `VERSION` | the release version |
 | `deploy/` | Helm values, Kustomize, or a thin overlay for Kind |
 | `README.md` | how to test, build, and run that app |
 
@@ -28,9 +29,11 @@ Each app stays independently buildable. It keeps its own lockfile, Dockerfile, a
 CI publishes to GHCR. The image name is the app name:
 
 ```text
-ghcr.io/tycho-1/<app>:<version>
-ghcr.io/tycho-1/<app>:<git-sha>
+ghcr.io/tycho-1/<app>:<git-sha>   # every change on main
+ghcr.io/tycho-1/<app>:<version>   # a release tag
 ```
+
+The version is in `apps/<app>/VERSION`. To release it, push the git tag `<app>/v<version>`. CI stops if the tag and the file differ. Use a new version for every release.
 
 A cluster deploy pins a version or digest. Publishing a new image does not by itself roll a cluster.
 
@@ -42,14 +45,16 @@ Each app gets its own workflow. The workflow runs when `apps/<app>/` or that wor
 
 | Job | When |
 |---|---|
-| test, then build and scan the image | every pull request |
-| test, then scan and push the image to GHCR | push to `main`, or a manual run on `main` |
+| lint, test, and render the chart, then build and scan the image | every pull request |
+| the same, then push the image to GHCR | push to `main`, a manual run on `main`, or a release tag |
+
+Actions are pinned to a commit, because a tag can be moved. The comment behind the hash is the version.
 
 The image scan is Trivy. Policy is in `trivy.yaml`: HIGH and CRITICAL findings that have a fix fail the job. A failed scan does not publish.
 
 ## Add an app
 
-1. Create `apps/<name>/` with source, tests, `Dockerfile`, `deploy/`, and a README.
+1. Create `apps/<name>/` with source, tests, `Dockerfile`, `VERSION`, `deploy/`, and a README.
 2. Add `.github/workflows/<name>.yml` with `paths:` for that folder.
 3. Document the app in the table below.
 

@@ -6,6 +6,7 @@ Copy this checklist when adding an app:
 
 - [ ] `apps/<name>/` with source and tests
 - [ ] `Dockerfile`
+- [ ] `VERSION`
 - [ ] `deploy/` for Kind (Helm values, Kustomize, or a thin overlay)
 - [ ] `apps/<name>/README.md` with the Kubernetes run path
 - [ ] `.github/workflows/<name>.yml` with path filters, including `trivy.yaml` and `.github/actions/scan-image/**`
