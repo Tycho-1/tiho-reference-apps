@@ -1,0 +1,28 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+**/deploy/kind/values.local.yaml
+
+# Language / build leftovers
+node_modules/
+vendor/
+dist/
+build/
+*.test
+__pycache__/
+.venv/
+.phpunit.result.cache
+.phpunit.cache/

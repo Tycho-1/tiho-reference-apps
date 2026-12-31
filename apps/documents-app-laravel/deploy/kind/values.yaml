@@ -1,0 +1,55 @@
+# kind install for documents-app-laravel.
+# Local password only. It matches deploy/kind/data.yaml. Do not reuse it on a real cluster.
+# APP_KEY is written to values.local.yaml by deploy/kind/install.sh and is not committed.
+
+fullnameOverride: documents-app-laravel
+
+image:
+  repository: documents-app-laravel
+  tag: "0.1.4"
+  pullPolicy: IfNotPresent
+
+web:
+  replicaCount: 1
+
+workers:
+  replicaCount: 1
+
+config:
+  env:
+    APP_NAME: Documents App Laravel
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: http://127.0.0.1:8080
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    APP_MAINTENANCE_DRIVER: cache
+    # Laravel defaults this store to database. Redis is the shared cache here.
+    APP_MAINTENANCE_STORE: redis
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: documents
+    DB_USERNAME: documents
+    SESSION_DRIVER: redis
+    SESSION_LIFETIME: "120"
+    # Port-forward is plain HTTP. Behind TLS, set this to "true".
+    SESSION_SECURE_COOKIE: "false"
+    FILESYSTEM_DISK: local
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    DOCUMENT_RETENTION_DAYS: "30"
+
+secret:
+  enabled: true
+  stringData:
+    DB_PASSWORD: documents
+
+# The image already listens on port 9000 with clear_env=no.
+# Turning the chart pool on adds a second [www] block and PHP-FPM will not start.
+phpFpm:
+  pool:
+    enabled: false

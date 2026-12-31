@@ -1,0 +1,131 @@
+# Local stand-in for the Helm chart: Nginx, PHP-FPM, a queue worker, and schedule:work.
+# PostgreSQL and Redis stay as their own services, the same split the chart expects.
+# The APP_KEY below is for this compose file only.
+
+x-app: &app
+  image: documents-app-laravel:0.1.4
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    APP_NAME: Documents App Laravel
+    APP_ENV: local
+    APP_DEBUG: "true"
+    APP_KEY: "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    APP_URL: http://localhost:8080
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: debug
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: documents
+    DB_USERNAME: documents
+    DB_PASSWORD: documents
+    SESSION_DRIVER: redis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    DOCUMENT_RETENTION_DAYS: "30"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  read_only: true
+  tmpfs:
+    - /tmp
+  volumes:
+    - framework:/var/www/html/storage/framework
+    - logs:/var/www/html/storage/logs
+    - appdata:/var/www/html/storage/app
+    - cache:/var/www/html/bootstrap/cache
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: documents
+      POSTGRES_PASSWORD: documents
+      POSTGRES_DB: documents
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U documents -d documents"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  public:
+    <<: *app
+    user: "0:0"
+    read_only: false
+    entrypoint: ["sh", "-c", "cp -a /var/www/html/public/. /shared/ && chmod -R a+rX /shared"]
+    volumes:
+      - public:/shared
+    restart: "no"
+
+  migrate:
+    <<: *app
+    entrypoint: ["php", "artisan", "migrate", "--force", "--isolated"]
+    restart: "no"
+
+  php:
+    <<: *app
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.27.3-alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - public:/var/www/html/public:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      public:
+        condition: service_completed_successfully
+      php:
+        condition: service_healthy
+
+  worker:
+    <<: *app
+    entrypoint: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--timeout=60", "--max-time=3600", "--memory=128"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *app
+    entrypoint: ["php", "artisan", "schedule:work"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  public:
+  framework:
+  logs:
+  appdata:
+  cache:
