@@ -8,6 +8,10 @@ inputs:
   category:
     description: Unique SARIF category so app scans do not overwrite each other
     required: true
+  ignorefile:
+    description: Optional path to a .trivyignore file (passed to trivy-action as trivyignores)
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -18,6 +22,7 @@ runs:
         scan-type: image
         image-ref: ${{ inputs.image-ref }}
         trivy-config: trivy.yaml
+        trivyignores: ${{ inputs.ignorefile }}
         format: sarif
         output: trivy-results.sarif
         limit-severities-for-sarif: "true"
@@ -36,6 +41,7 @@ runs:
         scan-type: image
         image-ref: ${{ inputs.image-ref }}
         trivy-config: trivy.yaml
+        trivyignores: ${{ inputs.ignorefile }}
         format: table
         exit-code: "1"
         skip-setup-trivy: "true"

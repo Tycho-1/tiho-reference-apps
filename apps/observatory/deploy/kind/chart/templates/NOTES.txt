@@ -1,0 +1,5 @@
+The app listens inside the cluster.
+
+  kubectl --context kind-<cluster> -n {{ .Release.Namespace }} port-forward svc/{{ include "observatory.fullname" . }} 8082:{{ .Values.service.port }}
+
+Then open http://127.0.0.1:8082/interaction2.html. Ports 8080 and 8081 are often already used by the other apps.

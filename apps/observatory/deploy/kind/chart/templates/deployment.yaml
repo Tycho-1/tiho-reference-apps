@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "observatory.fullname" . }}
+  labels:
+    {{- include "observatory.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "observatory.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "observatory.selectorLabels" . | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+      containers:
+        - name: observatory
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: OBSERVATORY_DATA
+              value: {{ .Values.data.mountPath | quote }}
+            - name: OBSERVATORY_WORK
+              value: /app
+            - name: OBSERVATORY_HOST
+              value: "0.0.0.0"
+            - name: OBSERVATORY_PORT
+              value: "8080"
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: temperature-data
+              mountPath: {{ .Values.data.mountPath }}
+              readOnly: true
+            - name: maps
+              mountPath: {{ .Values.maps.mountPath }}
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: temperature-data
+          persistentVolumeClaim:
+            claimName: {{ .Values.data.existingClaim }}
+        - name: maps
+          persistentVolumeClaim:
+            claimName: {{ include "observatory.fullname" . }}-maps
+        - name: tmp
+          emptyDir: {}

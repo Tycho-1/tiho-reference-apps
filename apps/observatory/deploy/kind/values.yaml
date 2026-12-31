@@ -1,0 +1,4 @@
+# Kind install for observatory. install.sh sets image.tag.
+image:
+  repository: observatory
+  pullPolicy: IfNotPresent

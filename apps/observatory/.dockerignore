@@ -1,0 +1,11 @@
+.git
+target
+project/target
+.bsp
+.idea
+**/*.csv
+!src/test/resources/*.csv
+data
+deploy
+*.md
+VERSION

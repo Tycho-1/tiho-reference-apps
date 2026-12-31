@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Climate Observatory</title>
+    <link rel="stylesheet" href="static/leaflet/leaflet.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; padding: 0; font-family: Georgia, "Times New Roman", serif; }
+      #map { position: absolute; inset: 0; }
+      .bar {
+        position: absolute; left: 0; right: 0; z-index: 1000;
+        background: rgba(255, 255, 255, 0.92);
+        padding: 8px 16px;
+        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      }
+      #layers { top: 0; }
+      #years { bottom: 0; }
+      label { cursor: pointer; }
+      #year { width: min(42em, 70vw); }
+      #legend {
+        position: absolute; top: 52px; right: 10px; z-index: 1000;
+        background: white; padding: 8px 10px; border: 1px solid #222;
+      }
+      .swatch {
+        display: inline-block; width: 22px; height: 14px;
+        border: 1px solid black; vertical-align: middle; margin-left: 6px;
+      }
+      #legend div { margin: 4px 0; text-align: right; }
+      #status { font-style: italic; }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div id="layers" class="bar">
+      <label><input type="radio" name="layer" value="temperatures" checked /> Temperatures</label>
+      <label><input type="radio" name="layer" value="deviations" /> Deviations</label>
+      <span id="status">Starting…</span>
+    </div>
+    <div id="years" class="bar">
+      <input id="year" type="range" min="1975" max="2015" value="2015" />
+      <span id="caption">Temperatures (2015)</span>
+    </div>
+    <div id="legend"></div>
+    <script src="static/leaflet/leaflet.js"></script>
+    <script>
+      var scales = {
+        temperatures: [
+          [60, 255, 255, 255], [32, 255, 0, 0], [12, 255, 255, 0], [0, 0, 255, 255],
+          [-15, 0, 0, 255], [-27, 255, 0, 255], [-50, 33, 0, 107], [-60, 0, 0, 0]
+        ],
+        deviations: [
+          [7, 0, 0, 0], [4, 255, 0, 0], [2, 255, 255, 0],
+          [0, 255, 255, 255], [-2, 0, 255, 255], [-7, 0, 0, 255]
+        ]
+      };
+      var bounds = { temperatures: [1975, 2015], deviations: [1990, 2015] };
+      var labels = { temperatures: "Temperatures", deviations: "Deviations" };
+      var layerName = "temperatures";
+      var yearInput = document.getElementById("year");
+      var map = L.map("map", { zoomControl: false, minZoom: 0, maxZoom: 3 });
+      map.setView([48, 14], 2);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 3,
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+      function tileUrl() {
+        return "target/" + layerName + "/" + yearInput.value + "/{z}/{x}-{y}.png";
+      }
+      var overlay = L.tileLayer(tileUrl(), { opacity: 0.72, maxZoom: 3 });
+      overlay.on("tileerror", function (event) {
+        var img = event.tile;
+        var tries = Number(img.getAttribute("data-tries") || "0");
+        if (tries < 20) {
+          img.setAttribute("data-tries", String(tries + 1));
+          var base = img.src.split("?")[0];
+          setTimeout(function () { img.src = base + "?t=" + Date.now(); }, 3000);
+        }
+      });
+      overlay.addTo(map);
+      map.addControl(L.control.zoom({ position: "bottomright" }));
+
+      function paintLegend() {
+        var legend = document.getElementById("legend");
+        legend.innerHTML = "";
+        scales[layerName].forEach(function (row) {
+          var line = document.createElement("div");
+          var sign = row[0] > 0 ? "+" : "";
+          line.appendChild(document.createTextNode(sign + row[0] + " °C"));
+          var swatch = document.createElement("span");
+          swatch.className = "swatch";
+          swatch.style.background = "rgb(" + row[1] + "," + row[2] + "," + row[3] + ")";
+          line.appendChild(swatch);
+          legend.appendChild(line);
+        });
+      }
+      function refresh() {
+        var range = bounds[layerName];
+        yearInput.min = range[0];
+        yearInput.max = range[1];
+        if (Number(yearInput.value) < range[0]) yearInput.value = range[0];
+        if (Number(yearInput.value) > range[1]) yearInput.value = range[1];
+        document.getElementById("caption").textContent = labels[layerName] + " (" + yearInput.value + ")";
+        overlay.setUrl(tileUrl());
+        paintLegend();
+      }
+      document.getElementById("layers").addEventListener("change", function (event) {
+        if (event.target.name === "layer") {
+          layerName = event.target.value;
+          refresh();
+        }
+      });
+      yearInput.addEventListener("input", refresh);
+      refresh();
+      (function selectNewestReadyYear() {
+        var range = bounds[layerName];
+        var year = Number(range[1]);
+        function probe() {
+          var img = new Image();
+          img.onload = function () {
+            yearInput.value = String(year);
+            refresh();
+          };
+          img.onerror = function () {
+            year -= 1;
+            if (year >= Number(range[0])) probe();
+          };
+          img.src = "target/" + layerName + "/" + year + "/0/0-0.png?probe=" + Date.now();
+        }
+        probe();
+      })();
+      function pollStatus() {
+        fetch("/api/status").then(function (response) { return response.text(); }).then(function (text) {
+          document.getElementById("status").textContent = text;
+        }).catch(function () {});
+      }
+      pollStatus();
+      setInterval(pollStatus, 2000);
+    </script>
+  </body>
+</html>
