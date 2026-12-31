@@ -14,7 +14,7 @@ class DocumentPageController extends Controller
 {
     public function index(): View
     {
-        $documents = Document::query()->latest()->paginate(12);
+        $documents = Document::query()->latest()->latest('id')->paginate(12);
 
         return view('documents.index', [
             'documents' => $documents,
@@ -28,7 +28,7 @@ class DocumentPageController extends Controller
 
     public function store(StoreDocumentRequest $request, StoreDocument $store): RedirectResponse
     {
-        $document = $store($request->validated());
+        $document = $store($request->documentData());
 
         return redirect()
             ->route('documents.show', $document)
@@ -51,7 +51,7 @@ class DocumentPageController extends Controller
 
     public function update(UpdateDocumentRequest $request, Document $document, UpdateDocument $update): RedirectResponse
     {
-        $update($document, $request->validated());
+        $update($document, $request->documentData());
 
         return redirect()
             ->route('documents.show', $document)

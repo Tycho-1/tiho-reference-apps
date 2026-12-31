@@ -5,12 +5,13 @@ namespace App\Documents;
 use App\Enums\DocumentStatus;
 use App\Jobs\IndexDocument;
 use App\Models\Document;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class StoreDocument
 {
     /**
-     * @param  array{title: string, body: string, publish_at?: string|null}  $data
+     * @param  array{title: string, body: string, publish_at?: CarbonInterface|null}  $data
      */
     public function __invoke(array $data): Document
     {

@@ -7,7 +7,21 @@ use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $title
+ * @property string $body
+ * @property DocumentStatus $status
+ * @property int|null $word_count
+ * @property string|null $excerpt
+ * @property Carbon|null $publish_at
+ * @property Carbon|null $published_at
+ * @property Carbon|null $indexed_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 #[Fillable([
     'title',
     'body',
@@ -23,6 +37,9 @@ class Document extends Model
     /** @use HasFactory<DocumentFactory> */
     use HasFactory;
 
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [

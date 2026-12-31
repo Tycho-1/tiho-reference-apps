@@ -1,6 +1,6 @@
 @php
     $document = $document ?? null;
-    $publishAt = old('publish_at', $document?->publish_at?->format('Y-m-d\TH:i') ?? '');
+    $publishAt = old('publish_at', $document?->publish_at?->timezone(config('documents.timezone'))->format('Y-m-d\TH:i') ?? '');
 @endphp
 
 <form class="form" method="post" action="{{ $action }}">

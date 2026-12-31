@@ -26,7 +26,7 @@
             @if ($document->status === \App\Enums\DocumentStatus::Received)
                 <p class="notice">De worker is bezig met indexeren. Deze pagina ververst vanzelf.</p>
             @elseif ($document->status === \App\Enums\DocumentStatus::Scheduled)
-                <p class="notice">Gepland voor {{ $document->publish_at?->timezone(config('app.timezone'))->format('d-m-Y H:i') }}. De scheduler publiceert het daarna.</p>
+                <p class="notice">Gepland voor {{ $document->publish_at?->timezone(config('documents.timezone'))->format('d-m-Y H:i') }}. De scheduler publiceert het daarna.</p>
             @endif
 
             <dl class="facts">
@@ -40,7 +40,7 @@
                 </div>
                 <div>
                     <dt>Gepubliceerd</dt>
-                    <dd>{{ $document->published_at?->format('d-m-Y H:i') ?? '—' }}</dd>
+                    <dd>{{ $document->published_at?->timezone(config('documents.timezone'))->format('d-m-Y H:i') ?? '—' }}</dd>
                 </div>
             </dl>
 

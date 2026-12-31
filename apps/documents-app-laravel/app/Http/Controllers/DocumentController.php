@@ -8,6 +8,7 @@ use App\Enums\DocumentStatus;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Http\Requests\UpdateDocumentRequest;
 use App\Http\Resources\DocumentResource;
+use App\Http\Resources\DocumentSummaryResource;
 use App\Models\Document;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,19 +24,21 @@ class DocumentController extends Controller
         ]);
 
         $documents = Document::query()
+            ->select(DocumentSummaryResource::COLUMNS)
             ->when(
                 isset($filters['status']),
                 fn ($query) => $query->where('status', $filters['status']),
             )
             ->latest()
+            ->latest('id')
             ->paginate(15);
 
-        return DocumentResource::collection($documents);
+        return DocumentSummaryResource::collection($documents);
     }
 
     public function store(StoreDocumentRequest $request, StoreDocument $store): JsonResponse
     {
-        $document = $store($request->validated());
+        $document = $store($request->documentData());
 
         return DocumentResource::make($document->fresh())
             ->response()
@@ -49,7 +52,7 @@ class DocumentController extends Controller
 
     public function update(UpdateDocumentRequest $request, Document $document, UpdateDocument $update): DocumentResource
     {
-        $update($document, $request->validated());
+        $update($document, $request->documentData());
 
         return DocumentResource::make($document->fresh());
     }

@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\DocumentStatus;
+use App\Jobs\IndexDocument;
 use App\Models\Document;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ScheduleTest extends TestCase
@@ -16,6 +18,7 @@ class ScheduleTest extends TestCase
         $this->artisan('schedule:list')
             ->assertSuccessful()
             ->expectsOutputToContain('documents:publish-due')
+            ->expectsOutputToContain('documents:requeue-stale')
             ->expectsOutputToContain('documents:archive-expired');
     }
 
@@ -51,5 +54,20 @@ class ScheduleTest extends TestCase
 
         $this->assertSame(DocumentStatus::Archived, $old->fresh()->status);
         $this->assertSame(DocumentStatus::Published, $fresh->fresh()->status);
+    }
+
+    public function test_requeue_stale_dispatches_a_lost_job_once_per_wait(): void
+    {
+        Queue::fake();
+
+        $lost = Document::factory()->create(['updated_at' => now()->subMinutes(11)]);
+        Document::factory()->create();
+        Document::factory()->published()->create(['updated_at' => now()->subDay()]);
+
+        $this->artisan('documents:requeue-stale')->assertSuccessful();
+        $this->artisan('documents:requeue-stale')->assertSuccessful();
+
+        Queue::assertPushed(IndexDocument::class, 1);
+        Queue::assertPushed(IndexDocument::class, fn (IndexDocument $job) => $job->documentId === $lost->id);
     }
 }

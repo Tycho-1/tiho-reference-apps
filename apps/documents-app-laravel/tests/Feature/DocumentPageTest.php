@@ -91,4 +91,19 @@ class DocumentPageTest extends TestCase
             ->assertSee('Nieuw stuk', false)
             ->assertSee('Bewerken', false);
     }
+
+    public function test_the_form_reads_and_shows_the_publish_time_in_desk_time(): void
+    {
+        $this->post('/documenten', [
+            'title' => 'Zomer',
+            'body' => 'Publiceer om tien uur.',
+            'publish_at' => '2090-07-01T10:00',
+        ])->assertRedirect();
+
+        $document = Document::query()->firstOrFail();
+        $this->assertSame('2090-07-01 08:00:00', $document->publish_at->format('Y-m-d H:i:s'));
+
+        $this->get(route('documents.edit', $document))->assertSee('value="2090-07-01T10:00"', false);
+        $this->get(route('documents.show', $document))->assertSee('01-07-2090 10:00');
+    }
 }

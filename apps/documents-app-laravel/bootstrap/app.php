@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Nginx in the chart forwards X-Forwarded-*. Trust it so URLs and secure cookies
         // see the public scheme. Tighten the list when the ingress CIDR is known.
         $middleware->trustProxies(at: '*');
+        $middleware->throttleApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
