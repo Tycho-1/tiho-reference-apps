@@ -8,7 +8,7 @@ Copy this checklist when adding an app:
 - [ ] `Dockerfile`
 - [ ] `deploy/` for Kind (Helm values, Kustomize, or a thin overlay)
 - [ ] `apps/<name>/README.md` with the Kubernetes run path
-- [ ] `.github/workflows/<name>.yml` with path filters
+- [ ] `.github/workflows/<name>.yml` with path filters, including `trivy.yaml` and `.github/actions/scan-image/**`
 - [ ] row in the root README apps table
 
 | App | README |

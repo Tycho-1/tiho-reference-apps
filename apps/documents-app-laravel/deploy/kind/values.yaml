@@ -1,5 +1,5 @@
 # kind install for documents-app-laravel.
-# Local password only. It matches deploy/kind/data.yaml. Do not reuse it on a real cluster.
+# Local password only. It matches deploy/kind/cnpg/credentials-secrets.yaml. Do not reuse it on a real cluster.
 # APP_KEY is written to values.local.yaml by deploy/kind/install.sh and is not committed.
 
 fullnameOverride: documents-app-laravel
@@ -27,7 +27,7 @@ config:
     # Laravel defaults this store to database. Redis is the shared cache here.
     APP_MAINTENANCE_STORE: redis
     DB_CONNECTION: pgsql
-    DB_HOST: postgres
+    DB_HOST: documents-rw.cnpg-documents.svc.cluster.local
     DB_PORT: "5432"
     DB_DATABASE: documents
     DB_USERNAME: documents

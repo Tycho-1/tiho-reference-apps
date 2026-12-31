@@ -1,6 +1,6 @@
 # How documents-app-laravel works
 
-This is a teaching app. It is not Blinqx code. The official Laravel behaviour is in the [Laravel 13 docs](https://laravel.com/docs/13.x). This page explains the design of **this** app, and which Laravel ideas that design is showing.
+This is a reference Laravel app. The official Laravel behaviour is in the [Laravel 13 docs](https://laravel.com/docs/13.x). This page explains the design of **this** app, and which Laravel ideas that design is showing.
 
 Read it with the code open. Start commands stay in [README.md](README.md).
 
@@ -58,7 +58,7 @@ Browser / API client
 
 ## Queues, cron, and the Helm chart
 
-Queues and scheduled work are in this setup. They are the Laravel split that a vacancy like FinConnect asks for: HTTP stays short, a worker does the slow job, and a clock runs the timed commands.
+Queues and scheduled work are in this setup. HTTP stays short, a worker does the slow job, and a clock runs the timed commands.
 
 ### Queue
 
@@ -97,7 +97,7 @@ The Kind install uses the Laravel chart from [Tycho-1/helm-charts](https://githu
 
 The release name, namespace, and Service are `documents-app-laravel`.
 
-The chart creates the Laravel processes: web Deployment (Nginx + PHP-FPM), worker Deployment, scheduler CronJob, and a migrate Job. It does **not** install PostgreSQL or Redis. `deploy/kind/data.yaml` starts those two Services in the same namespace, and `deploy/kind/values.yaml` points `DB_HOST` and `REDIS_HOST` at them.
+The chart creates the Laravel processes: web Deployment (Nginx + PHP-FPM), worker Deployment, scheduler CronJob, and a migrate Job. It does **not** install PostgreSQL or Redis. `deploy/kind/cnpg/` starts a CloudNativePG `Cluster` in `cnpg-documents`, `deploy/kind/data.yaml` starts Redis in the app namespace, and `deploy/kind/values.yaml` points `DB_HOST` at `documents-rw.cnpg-documents.svc.cluster.local` and `REDIS_HOST` at Redis.
 
 Useful checks on the running release:
 
@@ -136,7 +136,7 @@ documents-app-laravel/
   storage/             logs, compiled views, local files
   tests/               PHPUnit
   docker/              PHP-FPM, php.ini, Nginx for Compose
-  deploy/kind/         Kind install of the Laravel chart
+  deploy/kind/         Kind install of the Laravel chart, Redis, and CNPG
   vendor/              Composer packages, including Laravel itself
   artisan              CLI entry
   composer.json        PHP dependencies
@@ -277,7 +277,7 @@ The chart mounts `storage/framework`, `storage/logs`, `storage/app`, `bootstrap/
 | `Dockerfile` | Builds the PHP-FPM image. Composer install happens in a first stage. |
 | `docker/` | `php-fpm.conf` (TCP 9000, `clear_env = no`), `php.ini`, Compose `nginx.conf`. |
 | `docker-compose.yml` | Same process split as the chart, on one machine. |
-| `deploy/kind/` | Postgres and Redis manifests, chart values, install script. |
+| `deploy/kind/` | CNPG cluster, Redis manifest, chart values, install script. |
 | `.dockerignore` | Keeps tests, `.env`, and `vendor` out of the build context. The image runs `composer install` itself. |
 | `vendor/` | Installed packages. Not edited. Recreated by Composer. |
 

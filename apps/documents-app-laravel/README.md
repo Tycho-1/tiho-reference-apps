@@ -25,8 +25,11 @@ The HTTP routes are controller classes, so `php artisan optimize` (the chart's i
 
 ```bash
 cd apps/documents-app-laravel
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -w /app composer:2 composer install
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -w /app composer:2 php artisan test
+docker build -t documents-app-laravel-test -f docker/cli.Dockerfile .
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/tmp/composer \
+  -v "$PWD:/app" -w /app documents-app-laravel-test composer install
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/app" -w /app documents-app-laravel-test php artisan test
 ```
 
 ## Compose
@@ -62,13 +65,22 @@ The web pod only serves HTTP. The worker drains the queue. The CronJob starts th
 
 The app is installed with the public Laravel chart from [Tycho-1/helm-charts](https://github.com/Tycho-1/helm-charts), version `laravel-0.1.1`. `deploy/kind/install.sh` pulls `tycho-1/laravel`. Set `CHART` to a local chart directory when you are changing the chart itself.
 
-`deploy/kind/install.sh` builds `documents-app-laravel:0.1.4`, loads it into kind cluster `tiho-test`, starts PostgreSQL and Redis, and installs that chart as release `documents-app-laravel`. The chart does not install the database or Redis; `deploy/kind/data.yaml` does.
+`deploy/kind/install.sh` builds `documents-app-laravel:0.1.4`, loads it into a Kind cluster, starts Redis and a CloudNativePG cluster, and installs that chart as release `documents-app-laravel`. The chart does not install the database or Redis. Redis comes from `deploy/kind/data.yaml`. PostgreSQL comes from the CNPG `Cluster` in `deploy/kind/cnpg/`, the same split banking uses: operator on the platform, `Cluster` CR beside the app. The app connects to `documents-rw.cnpg-documents.svc.cluster.local`. Redis on Kind keeps data only for the life of that pod. CNPG keeps Postgres on a 1Gi volume.
+
+The script talks to context `kind-<cluster>`. If `KIND_CLUSTER` is unset, it uses the cluster named `kind`, or the only running Kind cluster. If several clusters are running, set `KIND_CLUSTER`.
+
+CI publishes the same image to `ghcr.io/tycho-1/documents-app-laravel` when `main` changes. The Kind script still builds locally so a laptop install does not need a registry login.
 
 ```bash
+kind create cluster
+# CloudNativePG must already be installed, as on tiho-test.
 chmod +x deploy/kind/install.sh
 ./deploy/kind/install.sh
+# when more than one Kind cluster is running:
+# KIND_CLUSTER=tiho-test ./deploy/kind/install.sh
 kubectl -n documents-app-laravel port-forward svc/documents-app-laravel 8080:80
 kubectl -n documents-app-laravel get deploy,cronjob
+kubectl -n cnpg-documents get cluster,svc
 helm -n documents-app-laravel list
 ```
 

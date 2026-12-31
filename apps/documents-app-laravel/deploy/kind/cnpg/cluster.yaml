@@ -1,0 +1,18 @@
+# Dedicated CNPG cluster for documents-app-laravel.
+# The Laravel chart does not install PostgreSQL. The app connects to documents-rw.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: documents
+  namespace: cnpg-documents
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  bootstrap:
+    initdb:
+      database: documents
+      owner: documents
+      secret:
+        name: documents-credentials
+  storage:
+    size: 1Gi

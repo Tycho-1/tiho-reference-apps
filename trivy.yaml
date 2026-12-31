@@ -1,0 +1,15 @@
+severity:
+  - HIGH
+  - CRITICAL
+
+vulnerability:
+  ignore-unfixed: true
+
+pkg:
+  types:
+    - os
+    - library
+
+scan:
+  scanners:
+    - vuln

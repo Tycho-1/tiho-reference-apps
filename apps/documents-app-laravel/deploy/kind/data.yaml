@@ -1,60 +1,10 @@
-# PostgreSQL and Redis for a local kind cluster.
-# The Laravel chart does not install them. Passwords match deploy/kind/values.yaml.
+# Redis for a local Kind cluster.
+# PostgreSQL is a CNPG Cluster in deploy/kind/cnpg/. The Laravel chart installs neither.
+# This Redis Deployment has no volume: data lasts until the pod is recreated.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: documents-app-laravel
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: postgres
-  namespace: documents-app-laravel
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: postgres
-  template:
-    metadata:
-      labels:
-        app: postgres
-    spec:
-      containers:
-        - name: postgres
-          image: postgres:16-alpine
-          ports:
-            - containerPort: 5432
-          env:
-            - name: POSTGRES_USER
-              value: documents
-            - name: POSTGRES_PASSWORD
-              value: documents
-            - name: POSTGRES_DB
-              value: documents
-          readinessProbe:
-            exec:
-              command: ["pg_isready", "-U", "documents", "-d", "documents"]
-            initialDelaySeconds: 5
-            periodSeconds: 5
-          resources:
-            requests:
-              cpu: 50m
-              memory: 128Mi
-            limits:
-              memory: 256Mi
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: postgres
-  namespace: documents-app-laravel
-spec:
-  selector:
-    app: postgres
-  ports:
-    - port: 5432
-      targetPort: 5432
 ---
 apiVersion: apps/v1
 kind: Deployment

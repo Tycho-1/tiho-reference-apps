@@ -2,9 +2,12 @@
 .DS_Store
 Thumbs.db
 
-# Editors
+# Editors / IDEs
 .idea/
 .vscode/
+.cursor/
+.claude/
+.zed/
 *.swp
 *.swo
 *~
@@ -13,16 +16,47 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!**/.env.example
 *.pem
+id_rsa
+id_rsa.pub
+auth.json
 **/deploy/kind/values.local.yaml
 
-# Language / build leftovers
-node_modules/
+# Logs and local databases
+*.log
+*.sqlite
+*.sqlite-journal
+*.sqlite3
+
+# PHP / Laravel / Composer
 vendor/
-dist/
-build/
-*.test
-__pycache__/
-.venv/
+composer.phar
 .phpunit.result.cache
 .phpunit.cache/
+.phpactor.json
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Build leftovers
+dist/
+build/
+coverage/
+*.test
+*.tgz
+
+# Python, if a later app needs it
+__pycache__/
+.venv/
+venv/
+
+# Temp
+tmp/
+temp/
+*.tmp

@@ -1,8 +1,8 @@
 # tiho-reference-apps
 
-Reference applications for the platform. Each app is a small, real program: source, tests, a Dockerfile, and Kubernetes deploy files. CI builds one image per app. The first run of an app is on a cluster, usually Kind. The cluster itself does not live here.
+Reference applications for Kubernetes. Each app is a small, real program: source, tests, a Dockerfile, and deploy files. CI builds one image per app and publishes it to GHCR. The cluster itself does not live here.
 
-This repo is the app-code side of the lab. Cluster creation stays in the cloud Terraform repos. Add-ons and tenant onboarding stay in `platform-fleet-flux`. Shared Helm charts stay in [helm-charts](https://github.com/Tycho-1/helm-charts). The banking microservices stay in [tiho-banking-platform](https://github.com/Tycho-1/tiho-banking-platform).
+Shared Helm charts stay in [helm-charts](https://github.com/Tycho-1/helm-charts). The banking microservices stay in [tiho-banking-platform](https://github.com/Tycho-1/tiho-banking-platform). Cluster platforms stay in the cloud reference-platform repos.
 
 ## Layout
 
@@ -19,7 +19,7 @@ An app folder owns:
 | source and tests | the program |
 | `Dockerfile` | the image |
 | `deploy/` | Helm values, Kustomize, or a thin overlay for Kind |
-| `README.md` | how to test, build, and run that app on Kubernetes |
+| `README.md` | how to test, build, and run that app |
 
 Each app stays independently buildable. It keeps its own lockfile, Dockerfile, and deploy values. Shared charts are consumed by version from `helm-charts`. They are not vendored here.
 
@@ -32,16 +32,20 @@ ghcr.io/tycho-1/<app>:<version>
 ghcr.io/tycho-1/<app>:<git-sha>
 ```
 
-GitOps pins the version tag. A code change rolls the cluster only when that tag changes.
+A cluster deploy pins a version or digest. Publishing a new image does not by itself roll a cluster.
+
+The first GHCR package from a personal account is often private. After the first publish, set the package visibility to public if the image should be pullable without a login.
 
 ## CI
 
-Each app gets its own workflow. The workflow runs when `apps/<app>/` or that workflow file changes. A README-only change in another app does not rebuild this image.
+Each app gets its own workflow. The workflow runs when `apps/<app>/` or that workflow file changes.
 
 | Job | When |
 |---|---|
-| test and build, no push | every pull request and every push |
-| push to GHCR | push to `main` |
+| test, then build and scan the image | every pull request |
+| test, then scan and push the image to GHCR | push to `main`, or a manual run on `main` |
+
+The image scan is Trivy. Policy is in `trivy.yaml`: HIGH and CRITICAL findings that have a fix fail the job. A failed scan does not publish.
 
 ## Add an app
 
@@ -49,22 +53,23 @@ Each app gets its own workflow. The workflow runs when `apps/<app>/` or that wor
 2. Add `.github/workflows/<name>.yml` with `paths:` for that folder.
 3. Document the app in the table below.
 
-Unit tests can run on the laptop. The running app is installed on Kubernetes: build or pull the image, load it into Kind if needed, then apply `deploy/`.
+Unit tests can run on the laptop. A local cluster install can build the image and load it into Kind. A shared environment should pull the GHCR image.
 
 ## Apps
 
 | App | Stack | Image | Status |
 |---|---|---|---|
-| [documents-app-laravel](apps/documents-app-laravel/) | Laravel 13, PHP 8.4, PostgreSQL, Redis | `documents-app-laravel` | Kind + Compose |
+| [documents-app-laravel](apps/documents-app-laravel/) | Laravel 13, PHP 8.6, PostgreSQL, Redis | `ghcr.io/tycho-1/documents-app-laravel` | Kind + Compose |
 
 ## Related
 
 | Repo | Owns |
 |---|---|
-| `platform-fleet-flux` | cluster add-ons, tenants, GitOps |
-| `helm-charts` | Laravel, Django, and other shared charts |
-| `tiho-banking-platform` | banking microservices, separate product repo |
-| cloud `*-reference-platform` repos | VPC, cluster, Flux bootstrap |
+| [helm-charts](https://github.com/Tycho-1/helm-charts) | Laravel, Django, and other shared charts |
+| [tiho-banking-platform](https://github.com/Tycho-1/tiho-banking-platform) | banking microservices |
+| [aws-eks-reference-platform](https://github.com/Tycho-1/aws-eks-reference-platform) | EKS platform |
+| [gcp-gke-reference-platform](https://github.com/Tycho-1/gcp-gke-reference-platform) | GKE platform |
+| [az-aks-reference-platform](https://github.com/Tycho-1/az-aks-reference-platform) | AKS platform |
 
 ## License
 

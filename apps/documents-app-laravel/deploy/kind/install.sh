@@ -4,12 +4,41 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 NAMESPACE=documents-app-laravel
 IMAGE=documents-app-laravel:0.1.4
-KIND_CLUSTER="${KIND_CLUSTER:-tiho-test}"
 CHART_VERSION="${CHART_VERSION:-0.1.1}"
 LOCAL="$ROOT/deploy/kind/values.local.yaml"
 HELM_ARGS=()
+KUBE_CONTEXT=""
 
 cd "$ROOT"
+
+resolve_kind_cluster() {
+  local clusters=()
+  mapfile -t clusters < <(kind get clusters 2>/dev/null || true)
+
+  if [[ ${#clusters[@]} -eq 0 ]]; then
+    echo "no Kind cluster is running. Create one with: kind create cluster" >&2
+    exit 1
+  fi
+
+  if [[ -n "${KIND_CLUSTER:-}" ]]; then
+    :
+  elif printf '%s\n' "${clusters[@]}" | grep -qx kind; then
+    KIND_CLUSTER=kind
+  elif [[ ${#clusters[@]} -eq 1 ]]; then
+    KIND_CLUSTER="${clusters[0]}"
+  else
+    echo "several Kind clusters are running: ${clusters[*]}" >&2
+    echo "Set KIND_CLUSTER, for example: KIND_CLUSTER=${clusters[0]} $0" >&2
+    exit 1
+  fi
+
+  if ! printf '%s\n' "${clusters[@]}" | grep -qx "$KIND_CLUSTER"; then
+    echo "kind cluster '$KIND_CLUSTER' is not running. Running: ${clusters[*]}" >&2
+    exit 1
+  fi
+
+  KUBE_CONTEXT="kind-${KIND_CLUSTER}"
+}
 
 if [[ -n "${CHART:-}" ]]; then
   if [[ ! -f "$CHART/Chart.yaml" ]]; then
@@ -23,17 +52,26 @@ else
   HELM_ARGS+=(--version "$CHART_VERSION")
 fi
 
-if ! kind get clusters 2>/dev/null | grep -qx "$KIND_CLUSTER"; then
-  echo "kind cluster '$KIND_CLUSTER' is not running. Start it, or set KIND_CLUSTER." >&2
+resolve_kind_cluster
+
+if ! kubectl --context "$KUBE_CONTEXT" get crd clusters.postgresql.cnpg.io >/dev/null 2>&1; then
+  echo "CloudNativePG is not installed on Kind cluster '$KIND_CLUSTER'." >&2
+  echo "Install the operator in cnpg-system, then rerun this script." >&2
   exit 1
 fi
 
 docker build -t "$IMAGE" "$ROOT"
 kind load docker-image "$IMAGE" --name "$KIND_CLUSTER"
 
-kubectl apply -f "$ROOT/deploy/kind/data.yaml"
-kubectl -n "$NAMESPACE" rollout status deployment/postgres --timeout=180s
-kubectl -n "$NAMESPACE" rollout status deployment/redis --timeout=180s
+kubectl --context "$KUBE_CONTEXT" apply -f "$ROOT/deploy/kind/cnpg/namespace.yaml"
+kubectl --context "$KUBE_CONTEXT" apply -f "$ROOT/deploy/kind/cnpg/credentials-secrets.yaml"
+kubectl --context "$KUBE_CONTEXT" apply -f "$ROOT/deploy/kind/cnpg/cluster.yaml"
+kubectl --context "$KUBE_CONTEXT" apply -f "$ROOT/deploy/kind/data.yaml"
+kubectl --context "$KUBE_CONTEXT" -n cnpg-documents wait --for=condition=Ready cluster/documents --timeout=300s
+kubectl --context "$KUBE_CONTEXT" -n "$NAMESPACE" rollout status deployment/redis --timeout=180s
+
+# Previous Kind installs ran Postgres as a Deployment in the app namespace.
+kubectl --context "$KUBE_CONTEXT" -n "$NAMESPACE" delete deployment/postgres service/postgres --ignore-not-found
 
 if [[ ! -f "$LOCAL" ]]; then
   key="base64:$(openssl rand -base64 32)"
@@ -46,6 +84,7 @@ EOF
 fi
 
 helm upgrade --install documents-app-laravel "$CHART" \
+  --kube-context "$KUBE_CONTEXT" \
   --namespace "$NAMESPACE" \
   --create-namespace \
   --values "$ROOT/deploy/kind/values.yaml" \
@@ -55,8 +94,8 @@ helm upgrade --install documents-app-laravel "$CHART" \
   --timeout 10m
 
 echo
-echo "Release is up. Forward the web Service with:"
-echo "  kubectl -n $NAMESPACE port-forward svc/documents-app-laravel 8080:80"
+echo "Release is up on Kind cluster '$KIND_CLUSTER'. Forward the web Service with:"
+echo "  kubectl --context $KUBE_CONTEXT -n $NAMESPACE port-forward svc/documents-app-laravel 8080:80"
 echo "Then open http://127.0.0.1:8080"
 echo "  curl -s http://127.0.0.1:8080/up"
 echo "  curl -s -X POST http://127.0.0.1:8080/api/documents -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{\"title\":\"Policy\",\"body\":\"Hello from the cluster\"}'"

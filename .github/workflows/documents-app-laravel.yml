@@ -5,14 +5,24 @@ on:
     paths:
       - "apps/documents-app-laravel/**"
       - ".github/workflows/documents-app-laravel.yml"
+      - ".github/actions/scan-image/**"
+      - "trivy.yaml"
   push:
     branches: [main]
     paths:
       - "apps/documents-app-laravel/**"
       - ".github/workflows/documents-app-laravel.yml"
+      - ".github/actions/scan-image/**"
+      - "trivy.yaml"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  IMAGE: ghcr.io/tycho-1/documents-app-laravel
+  APP_VERSION: "0.1.4"
+  LOCAL_IMAGE: documents-app-laravel:ci
 
 jobs:
   test:
@@ -24,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.6"
           extensions: mbstring, sqlite3, pdo_sqlite, tokenizer, xml, ctype, bcmath
           coverage: none
       - name: Install PHP dependencies
@@ -38,21 +48,45 @@ jobs:
     permissions:
       contents: read
       packages: write
+      security-events: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/documents-app-laravel
+          load: true
+          push: false
+          tags: ${{ env.LOCAL_IMAGE }}
+      - name: Scan image
+        uses: ./.github/actions/scan-image
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          category: trivy-documents-app-laravel
       - name: Log in to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build image
-        uses: docker/build-push-action@v6
+      - name: Image tags
+        id: meta
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/metadata-action@v5
         with:
-          context: apps/documents-app-laravel
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          images: ${{ env.IMAGE }}
           tags: |
-            ghcr.io/tycho-1/documents-app-laravel:${{ github.sha }}
-            ghcr.io/tycho-1/documents-app-laravel:0.1.4
+            type=sha,prefix=
+            type=raw,value=${{ env.APP_VERSION }}
+      - name: Publish scanned image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            docker tag "$LOCAL_IMAGE" "$tag"
+            docker push "$tag"
+          done <<< "$TAGS"
