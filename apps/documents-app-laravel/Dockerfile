@@ -22,7 +22,15 @@ RUN composer install \
 
 COPY . .
 
-RUN composer dump-autoload --optimize --no-dev --no-scripts
+RUN composer dump-autoload --optimize --no-dev --no-scripts \
+    && mkdir -p \
+        storage/app/public \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
+    && chmod -R a+rX /app
 
 FROM php:8.6-fpm-bookworm
 
@@ -44,15 +52,8 @@ WORKDIR /var/www/html
 
 COPY --from=vendor /app /var/www/html
 
-RUN mkdir -p \
-        storage/app/public \
-        storage/framework/cache/data \
-        storage/framework/sessions \
-        storage/framework/views \
-        storage/logs \
-        bootstrap/cache \
-    && chown -R 33:33 /var/www/html \
-    && chmod -R a+rX /var/www/html
+# The code stays owned by root, so PHP-FPM cannot change it. Only these paths are writable.
+RUN chown -R 33:33 storage bootstrap/cache
 
 USER 33:33
 

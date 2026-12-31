@@ -6,7 +6,7 @@ fullnameOverride: documents-app-laravel
 
 image:
   repository: documents-app-laravel
-  tag: "0.1.4"
+  # install.sh sets image.tag from VERSION and the image content.
   pullPolicy: IfNotPresent
 
 web:

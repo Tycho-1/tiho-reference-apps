@@ -3,7 +3,7 @@
 # The APP_KEY below is for this compose file only.
 
 x-app: &app
-  image: documents-app-laravel:0.1.4
+  image: documents-app-laravel:local
   build: .
   env_file:
     - path: .env

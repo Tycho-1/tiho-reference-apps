@@ -3,7 +3,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 NAMESPACE=documents-app-laravel
-IMAGE=documents-app-laravel:0.1.4
+IMAGE_NAME=documents-app-laravel
+VERSION="$(<"$ROOT/VERSION")"
 CHART_VERSION="${CHART_VERSION:-0.1.1}"
 LOCAL="$ROOT/deploy/kind/values.local.yaml"
 HELM_ARGS=()
@@ -22,7 +23,7 @@ resolve_kind_cluster() {
 
   if [[ -n "${KIND_CLUSTER:-}" ]]; then
     :
-  elif printf '%s\n' "${clusters[@]}" | grep -qx kind; then
+  elif grep -qx kind < <(printf '%s\n' "${clusters[@]}"); then
     KIND_CLUSTER=kind
   elif [[ ${#clusters[@]} -eq 1 ]]; then
     KIND_CLUSTER="${clusters[0]}"
@@ -32,7 +33,7 @@ resolve_kind_cluster() {
     exit 1
   fi
 
-  if ! printf '%s\n' "${clusters[@]}" | grep -qx "$KIND_CLUSTER"; then
+  if ! grep -qx "$KIND_CLUSTER" < <(printf '%s\n' "${clusters[@]}"); then
     echo "kind cluster '$KIND_CLUSTER' is not running. Running: ${clusters[*]}" >&2
     exit 1
   fi
@@ -56,11 +57,19 @@ resolve_kind_cluster
 
 if ! kubectl --context "$KUBE_CONTEXT" get crd clusters.postgresql.cnpg.io >/dev/null 2>&1; then
   echo "CloudNativePG is not installed on Kind cluster '$KIND_CLUSTER'." >&2
-  echo "Install the operator in cnpg-system, then rerun this script." >&2
+  echo "Install the operator (see \"kind and the Laravel chart\" in README.md), then rerun this script." >&2
   exit 1
 fi
 
-docker build -t "$IMAGE" "$ROOT"
+# The tag follows the image content. New code gets a new tag, so Kubernetes replaces the pods.
+# With a fixed tag the pod template stays the same and the old code keeps running.
+# Provenance is off because it puts the build time in the image ID.
+docker build --provenance=false -t "$IMAGE_NAME:local" "$ROOT"
+image_id="$(docker image inspect --format '{{.Id}}' "$IMAGE_NAME:local")"
+image_id="${image_id#sha256:}"
+TAG="${VERSION}-${image_id:0:12}"
+IMAGE="$IMAGE_NAME:$TAG"
+docker tag "$IMAGE_NAME:local" "$IMAGE"
 kind load docker-image "$IMAGE" --name "$KIND_CLUSTER"
 
 kubectl --context "$KUBE_CONTEXT" apply -f "$ROOT/deploy/kind/cnpg/namespace.yaml"
@@ -89,6 +98,7 @@ helm upgrade --install documents-app-laravel "$CHART" \
   --create-namespace \
   --values "$ROOT/deploy/kind/values.yaml" \
   --values "$LOCAL" \
+  --set-string image.tag="$TAG" \
   "${HELM_ARGS[@]}" \
   --wait \
   --timeout 10m

@@ -9,6 +9,8 @@ on:
       - "trivy.yaml"
   push:
     branches: [main]
+    # A release tag publishes the version. GitHub does not apply paths to tags.
+    tags: ["documents-app-laravel/v*"]
     paths:
       - "apps/documents-app-laravel/**"
       - ".github/workflows/documents-app-laravel.yml"
@@ -21,8 +23,8 @@ permissions:
 
 env:
   IMAGE: ghcr.io/tycho-1/documents-app-laravel
-  APP_VERSION: "0.1.4"
   LOCAL_IMAGE: documents-app-laravel:ci
+  PUBLISH: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/documents-app-laravel/v')) }}
 
 jobs:
   test:
@@ -30,30 +32,84 @@ jobs:
     defaults:
       run:
         working-directory: apps/documents-app-laravel
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: documents
+          POSTGRES_PASSWORD: documents
+          POSTGRES_DB: documents
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U documents -d documents"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: "8.6"
-          extensions: mbstring, sqlite3, pdo_sqlite, tokenizer, xml, ctype, bcmath
+          extensions: mbstring, sqlite3, pdo_sqlite, pdo_pgsql, tokenizer, xml, ctype, bcmath
           coverage: none
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
-      - name: Run tests
+      - name: Code style and static analysis
+        run: composer lint
+      - name: Run tests on SQLite
+        run: php artisan test
+      - name: Run tests on PostgreSQL
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_DATABASE: documents
+          DB_USERNAME: documents
+          DB_PASSWORD: documents
         run: php artisan test
 
+  deploy-files:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/documents-app-laravel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check the install script
+        run: shellcheck deploy/kind/install.sh
+      - name: Render the chart with the Kind values
+        run: |
+          chart_version="$(sed -n 's/^CHART_VERSION=.*:-\(.*\)}"$/\1/p' deploy/kind/install.sh)"
+          helm template documents-app-laravel laravel \
+            --repo https://tycho-1.github.io/helm-charts/ \
+            --version "$chart_version" \
+            --namespace documents-app-laravel \
+            --values deploy/kind/values.yaml \
+            --set-string image.tag="$(<VERSION)" \
+            --set-string secret.stringData.APP_KEY=ci > /dev/null
+
   image:
-    needs: test
+    needs: [test, deploy-files]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the version
+        id: version
+        run: |
+          version="$(<apps/documents-app-laravel/VERSION)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "documents-app-laravel/v$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match VERSION $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: apps/documents-app-laravel
           load: true
@@ -65,23 +121,23 @@ jobs:
           image-ref: ${{ env.LOCAL_IMAGE }}
           category: trivy-documents-app-laravel
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: docker/login-action@v3
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Image tags
         id: meta
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: docker/metadata-action@v5
+        if: env.PUBLISH == 'true'
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=sha,prefix=
-            type=raw,value=${{ env.APP_VERSION }}
+            type=sha,prefix=,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=${{ steps.version.outputs.version }},enable=${{ startsWith(github.ref, 'refs/tags/') }}
       - name: Publish scanned image
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: env.PUBLISH == 'true'
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |

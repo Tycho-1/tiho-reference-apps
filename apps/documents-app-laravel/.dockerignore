@@ -9,6 +9,10 @@ tests
 deploy
 *.md
 docker-compose.yml
+docker/cli.Dockerfile
+phpunit.xml
+phpstan.neon
+VERSION
 storage/logs
 storage/framework/cache/data
 storage/framework/sessions
