@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      { "command": ".claude/hooks/guard-shell.py", "failClosed": true }
+    ],
+    "beforeReadFile": [
+      { "command": ".claude/hooks/protect-files.py", "failClosed": true }
+    ],
+    "preToolUse": [
+      { "command": ".claude/hooks/protect-files.py", "matcher": "Write|StrReplace|Delete", "failClosed": true }
+    ],
+    "stop": [
+      { "command": ".claude/hooks/format-php.py", "timeout": 60 }
+    ]
+  }
+}

@@ -1,5 +1,10 @@
 # tiho-reference-apps
 
+[![documents-app-laravel](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/documents-app-laravel.yml/badge.svg)](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/documents-app-laravel.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-reference_apps-326CE5?logo=kubernetes&logoColor=white)](https://kubernetes.io/)
+[![GHCR](https://img.shields.io/badge/GHCR-images-0F1689?logo=github&logoColor=white)](https://github.com/Tycho-1?tab=packages)
+
 Reference applications for Kubernetes. Each app is a small, real program: source, tests, a Dockerfile, and deploy files. CI builds one image per app and publishes it to GHCR. The cluster itself does not live here.
 
 Shared Helm charts stay in [helm-charts](https://github.com/Tycho-1/helm-charts). The banking microservices stay in [tiho-banking-platform](https://github.com/Tycho-1/tiho-banking-platform). Cluster platforms stay in the cloud reference-platform repos.
@@ -10,6 +15,8 @@ Shared Helm charts stay in [helm-charts](https://github.com/Tycho-1/helm-charts)
 apps/
   <name>/                 # one folder per app
 .github/workflows/        # one workflow per app, path-filtered
+AGENTS.md                 # guide for coding agents; CLAUDE.md points to it
+.claude/, .cursor/        # shared skills, rules, and hooks for Claude Code and Cursor
 ```
 
 An app folder owns:

@@ -5,12 +5,14 @@ Thumbs.db
 # Editors / IDEs
 .idea/
 .vscode/
-.cursor/
-.claude/
 .zed/
 *.swp
 *.swo
 *~
+
+# Personal agent settings. The shared ones are committed.
+.claude/settings.local.json
+CLAUDE.local.md
 
 # Secrets
 .env
