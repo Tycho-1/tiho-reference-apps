@@ -3,6 +3,7 @@
 [![documents-app-laravel](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/documents-app-laravel.yml/badge.svg)](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/documents-app-laravel.yml)
 [![optionplot](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/optionplot.yml/badge.svg)](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/optionplot.yml)
 [![observatory](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/observatory.yml/badge.svg)](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/observatory.yml)
+[![go-wiki](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/go-wiki.yml/badge.svg)](https://github.com/Tycho-1/tiho-reference-apps/actions/workflows/go-wiki.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-reference_apps-326CE5?logo=kubernetes&logoColor=white)](https://kubernetes.io/)
 [![GHCR](https://img.shields.io/badge/GHCR-images-0F1689?logo=github&logoColor=white)](https://github.com/Tycho-1?tab=packages)
@@ -31,7 +32,7 @@ An app folder owns:
 | `deploy/` | Helm values, Kustomize, or a thin overlay for Kind |
 | `README.md` | how to test, build, and run that app |
 
-Each app stays independently buildable. It keeps its own lockfile if it has dependencies, its Dockerfile, and its deploy values. Shared charts are consumed by version from `helm-charts`. They are not vendored here. `optionplot` and `observatory` still carry their own charts in `deploy/kind/chart`, until a shared chart for those shapes exists.
+Each app stays independently buildable. It keeps its own lockfile if it has dependencies, its Dockerfile, and its deploy values. Shared charts are consumed by version from `helm-charts`. They are not vendored here. `optionplot`, `observatory`, and `go-wiki` still carry their own charts in `deploy/kind/chart`, until a shared chart for those shapes exists.
 
 ## Images
 
@@ -76,6 +77,7 @@ Unit tests run in a container, so the laptop needs Docker and not the language t
 | [documents-app-laravel](apps/documents-app-laravel/) | Laravel 13, PHP 8.6, PostgreSQL, Redis | `ghcr.io/tycho-1/documents-app-laravel` | Kind + Compose |
 | [optionplot](apps/optionplot/) | Go 1.26, no dependencies | `ghcr.io/tycho-1/optionplot` | Kind + Compose |
 | [observatory](apps/observatory/) | Scala 2.13, Spark 4.3, JDK 21 | `ghcr.io/tycho-1/observatory` | Kind + Compose |
+| [go-wiki](apps/go-wiki/) | Go 1.26, PostgreSQL, OpenTelemetry | `ghcr.io/tycho-1/go-wiki` | Kind |
 
 ## Related
 

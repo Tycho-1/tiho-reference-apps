@@ -1,0 +1,43 @@
+{{define "index.html"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Go wiki</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a href="/" class="logo">Go wiki</a>
+      <p class="tagline">Small wiki pages</p>
+    </div>
+  </header>
+  <main class="site-main">
+    <div class="container">
+      <article class="page">
+        <h1>All pages</h1>
+        <p class="actions">
+          <a href="/new" class="btn btn-primary">New page</a>
+        </p>
+        {{if .}}
+        <ul class="page-list">
+          {{range .}}
+          <li><a href="/view/{{.}}">{{.}}</a> · <a href="/edit/{{.}}" class="muted">edit</a></li>
+          {{end}}
+        </ul>
+        {{else}}
+        <p class="muted">No pages yet. <a href="/new">Create one</a>.</p>
+        {{end}}
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p>Reference app for Kubernetes.</p>
+    </div>
+  </footer>
+</body>
+</html>
+{{end}}

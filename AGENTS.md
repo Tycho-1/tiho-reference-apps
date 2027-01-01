@@ -7,6 +7,7 @@ Reference applications for Kubernetes. Each app under `apps/` is independent: it
 | `apps/documents-app-laravel` | Laravel 13, PHP 8.6, PostgreSQL, Redis | `apps/documents-app-laravel/ARCHITECTURE.md` |
 | `apps/optionplot` | Go 1.26, no dependencies | `apps/optionplot/ARCHITECTURE.md` |
 | `apps/observatory` | Scala 2.13, Spark 4.3, JDK 21 | `apps/observatory/ARCHITECTURE.md` |
+| `apps/go-wiki` | Go 1.26, PostgreSQL, OpenTelemetry | `apps/go-wiki/ARCHITECTURE.md` |
 
 ## Working here
 

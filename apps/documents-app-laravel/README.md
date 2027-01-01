@@ -76,7 +76,7 @@ The script talks to context `kind-<cluster>`. If `KIND_CLUSTER` is unset, it use
 CI publishes the image to `ghcr.io/tycho-1/documents-app-laravel`: a commit tag for every change on `main`, and the version when you push the tag `documents-app-laravel/v<VERSION>`. The Kind script still builds locally so a laptop install does not need a registry login.
 
 ```bash
-kind create cluster
+# Cluster already running (for example tiho-test). Kind creation lives outside this repo.
 # CloudNativePG operator. Skip this if the cluster already has it, as tiho-test does.
 helm repo add cnpg https://cloudnative-pg.github.io/charts
 helm upgrade --install cnpg cnpg/cloudnative-pg --version 0.27.0 \

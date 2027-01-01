@@ -1,0 +1,42 @@
+{{define "new.html"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New page – Go wiki</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a href="/" class="logo">Go wiki</a>
+      <p class="tagline">Small wiki pages</p>
+    </div>
+  </header>
+  <main class="site-main">
+    <div class="container">
+      <article class="page edit-page">
+        <h1>New page</h1>
+        <form action="/new" method="POST" class="form">
+          <div class="form-group">
+            <label for="title">Page name</label>
+            <input type="text" id="title" name="title" required pattern="[A-Za-z0-9]+" placeholder="e.g. ContactForm" />
+            <p class="form-hint">Letters and numbers only.</p>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create</button>
+            <a href="/" class="btn btn-secondary">Cancel</a>
+          </div>
+        </form>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p>Reference app for Kubernetes.</p>
+    </div>
+  </footer>
+</body>
+</html>
+{{end}}

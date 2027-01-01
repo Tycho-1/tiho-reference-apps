@@ -73,7 +73,7 @@ CI publishes the image to `ghcr.io/tycho-1/observatory`: a commit tag for every 
 
 ```bash
 export OBSERVATORY_DATA=/path/to/csv
-kind create cluster
+cd apps/observatory
 ./deploy/kind/install.sh
 # when more than one Kind cluster is running:
 # KIND_CLUSTER=tiho-test ./deploy/kind/install.sh

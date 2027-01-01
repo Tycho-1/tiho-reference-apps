@@ -1,0 +1,119 @@
+name: go-wiki
+
+on:
+  pull_request:
+    paths:
+      - "apps/go-wiki/**"
+      - ".github/workflows/go-wiki.yml"
+      - ".github/actions/scan-image/**"
+      - "trivy.yaml"
+  push:
+    branches: [main]
+    tags: ["go-wiki/v*"]
+    paths:
+      - "apps/go-wiki/**"
+      - ".github/workflows/go-wiki.yml"
+      - ".github/actions/scan-image/**"
+      - "trivy.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/tycho-1/go-wiki
+  LOCAL_IMAGE: go-wiki:ci
+  PUBLISH: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/go-wiki/v')) }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/go-wiki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/go-wiki/go.mod
+      - name: Formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race ./...
+
+  deploy-files:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/go-wiki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check Kind scripts
+        run: shellcheck deploy/kind/install.sh deploy/kind/uninstall.sh
+      - name: Render the chart with the Kind values
+        run: |
+          helm lint deploy/kind/chart
+          helm template go-wiki deploy/kind/chart \
+            --namespace go-wiki \
+            --values deploy/kind/values.yaml \
+            --set-string image.tag="$(<VERSION)" > /dev/null
+
+  image:
+    needs: [test, deploy-files]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the version
+        id: version
+        run: |
+          version="$(<apps/go-wiki/VERSION)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "go-wiki/v$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match VERSION $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: apps/go-wiki
+          load: true
+          push: false
+          tags: ${{ env.LOCAL_IMAGE }}
+      - name: Scan image
+        uses: ./.github/actions/scan-image
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          category: trivy-go-wiki
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image tags
+        id: meta
+        if: env.PUBLISH == 'true'
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,prefix=,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=${{ steps.version.outputs.version }},enable=${{ startsWith(github.ref, 'refs/tags/') }}
+      - name: Publish scanned image
+        if: env.PUBLISH == 'true'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            docker tag "$LOCAL_IMAGE" "$tag"
+            docker push "$tag"
+          done <<< "$TAGS"
