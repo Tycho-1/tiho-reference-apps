@@ -17,3 +17,4 @@ Copy this checklist when adding an app:
 | `documents-app-laravel` | [documents-app-laravel/README.md](documents-app-laravel/README.md) |
 | `optionplot` | [optionplot/README.md](optionplot/README.md) |
 | `observatory` | [observatory/README.md](observatory/README.md) |
+| `go-wiki` | [go-wiki/README.md](go-wiki/README.md) |

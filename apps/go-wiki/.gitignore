@@ -1,0 +1,4 @@
+/gowiki
+*.exe
+*.test
+coverage.out

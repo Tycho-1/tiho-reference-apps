@@ -1,0 +1,6 @@
+.git
+deploy
+*.md
+VERSION
+**/*_test.go
+**/*.test

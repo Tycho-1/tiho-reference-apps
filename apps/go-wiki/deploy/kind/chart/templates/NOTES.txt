@@ -1,0 +1,12 @@
+The app listens inside the cluster.
+
+  kubectl --context kind-<cluster> -n {{ .Release.Namespace }} port-forward svc/{{ include "gowiki.fullname" . }} 8083:{{ .Values.service.port }}
+
+Then open http://127.0.0.1:8083/ and curl http://127.0.0.1:8083/healthz. Ports 8080–8082 are often used by the other apps.
+
+{{- if and .Values.opentelemetry.enabled .Values.opentelemetry.collector.enabled }}
+
+Traces: kubectl --context kind-<cluster> -n {{ .Release.Namespace }} logs deploy/{{ include "gowiki.otel.collector.fullname" . }} -f
+{{- end }}
+
+Remove: KIND_CLUSTER=<cluster> deploy/kind/uninstall.sh

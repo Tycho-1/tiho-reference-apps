@@ -1,0 +1,5 @@
+# Kind install for go-wiki. install.sh sets image.tag.
+fullnameOverride: go-wiki
+image:
+  repository: gowiki
+  pullPolicy: IfNotPresent

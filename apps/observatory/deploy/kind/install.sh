@@ -22,7 +22,7 @@ resolve_kind_cluster() {
   mapfile -t clusters < <(kind get clusters 2>/dev/null || true)
 
   if [[ ${#clusters[@]} -eq 0 ]]; then
-    echo "no Kind cluster is running. Create one with: kind create cluster" >&2
+    echo "no Kind cluster is running. Use an existing one or create Kind outside this repo." >&2
     exit 1
   fi
 

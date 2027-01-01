@@ -35,7 +35,7 @@ Port 8081 keeps 8080 free for the Laravel app.
 CI publishes the image to `ghcr.io/tycho-1/optionplot`: a commit tag for every change on `main`, and the version when you push the tag `optionplot/v<VERSION>`. The Kind script still builds locally.
 
 ```bash
-kind create cluster
+cd apps/optionplot
 ./deploy/kind/install.sh
 # when more than one Kind cluster is running:
 # KIND_CLUSTER=tiho-test ./deploy/kind/install.sh
